@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  ÜBUNGSSEITEN-VORLAGE – Hinweis für Claude:
+  Eine einzige Datei, läuft ohne Server, ohne Konto, ohne Internet-Dienste (Fortschritt im Browser gespeichert).
+  ALLE Inhalte stehen im Block CONFIG weiter unten. Für eine neue Übungsseite normalerweise nur CONFIG austauschen
+  (Titel, Fach, Klasse, Themen, Aufgaben, Spickzettel, Texte) und die Farben in :root anpassen.
+  Die Beispielinhalte („Einheiten & Umrechnen“) sind nur ein Platzhalter – komplett ersetzen.
+  Details: ANLEITUNG-FUER-CLAUDE.txt
+-->
+<title>Bohren mit der Säulenbohrmaschine · Übungsseite</title>
+<style>
+:root{
+  --bg:#f2f4f6;--card:#fff;--soft:#f7f9fa;--ink:#17202a;--mut:#5d6773;--line:#e1e6eb;--line2:#cdd5dd;
+  --acc:#1f5f99;--acc2:#174a78;--accSoft:#e7f0f9;--ok:#14855a;--okSoft:#e3f5ec;--bad:#c2410c;--badSoft:#fff0e6;
+  --gold:#b7791f;--goldSoft:#fff6df;--r:16px;
+  --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+button{font:inherit;cursor:pointer;color:inherit}
+h1,h2,h3{font-family:var(--serif);letter-spacing:-.01em;margin:0}
+.wrap{width:min(1080px,calc(100% - 32px));margin:0 auto}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* App-Leiste: Level, XP, Serie, Abzeichen */
+.appbar{position:sticky;top:0;z-index:20;background:#f2f4f6e8;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.appbarIn{display:flex;align-items:center;gap:12px;min-height:64px}
+.brand{font:700 18px var(--serif);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font:600 12px var(--sans);color:var(--mut)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hudItem{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.hudItem b{font-weight:800}
+.lvlBar{width:60px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.lvlBar i{display:block;height:100%;background:var(--acc);width:0;transition:width .5s}
+
+/* Startbereich */
+.hero{padding:44px 0 10px}
+.eyebrow{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:8px 0 10px}
+.hero p{font-size:18px;color:var(--mut);max-width:640px;margin:0}
+.section{margin-top:34px}
+.section h2{font-size:26px;margin-bottom:4px}
+.section>p{margin:0 0 16px;color:var(--mut)}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.level{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:16px 18px;transition:.15s}
+.level:hover{transform:translateY(-1px);border-color:var(--line2)}
+.level.active{border-color:var(--acc);background:var(--accSoft)}
+.level b{display:block;font-size:18px}.level span{color:var(--mut);font-size:14px}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.mission{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;transition:.15s}
+.mission:hover{transform:translateY(-1px);border-color:var(--line2);box-shadow:0 6px 18px #0000000d}
+.mIcon{font-size:28px;width:44px;height:44px;display:grid;place-items:center;background:var(--soft);border-radius:12px}
+.mission b{display:block;font-size:16px}.mission small{color:var(--mut)}
+.ring{--p:0;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring:after{content:attr(data-t);width:32px;height:32px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:11px;font-weight:800}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line2);background:var(--card);font-weight:700}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.primary:hover{background:var(--acc2)}
+.btn.ghost{background:transparent}
+
+/* Spiel */
+.game{scroll-margin-top:80px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;margin:28px 0;box-shadow:0 10px 30px #00000010}
+.gameHead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.gameHead h2{font-size:28px}.gameHead .meta{color:var(--mut);font-size:14px}
+.dots{display:flex;gap:6px;margin:4px 0 18px}.dots i{flex:1;height:7px;border-radius:9px;background:var(--line)}
+.dots i.ok{background:var(--ok)}.dots i.bad{background:#f0a37a}.dots i.now{background:var(--acc)}
+.promptCard{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:28px 22px;text-align:center}
+.typeTag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);background:var(--accSoft);border-radius:99px;padding:3px 10px;margin-bottom:12px}
+.prompt{font-size:22px;line-height:1.5}
+.blank{width:150px;font:inherit;font-size:20px;text-align:center;border:none;border-bottom:3px solid var(--acc);background:transparent;padding:2px 6px;outline:none}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:18px}
+.choice{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;text-align:left}
+.choice:hover{border-color:var(--line2)}.choice.sel{border-color:var(--acc);background:var(--accSoft)}
+.choice.right{border-color:var(--ok);background:var(--okSoft)}.choice.wrong{border-color:var(--bad);background:var(--badSoft)}
+.sortList{display:flex;flex-direction:column;gap:8px;max-width:460px;margin:16px auto 0}
+.sortItem{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left}
+.sortItem span{flex:1;font-weight:600}.sortItem button{border:1px solid var(--line);background:var(--soft);border-radius:8px;width:34px;height:30px}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.feedback{min-height:54px;margin-top:16px;border-radius:14px;padding:12px 16px;font-weight:600;display:none}
+.feedback.ok{display:block;background:var(--okSoft);color:var(--ok)}
+.feedback.bad{display:block;background:var(--badSoft);color:var(--bad)}
+.feedback.info{display:block;background:var(--goldSoft);color:var(--gold)}
+.feedback small{display:block;font-weight:500;color:var(--ink);margin-top:4px}
+.result{text-align:center;padding:10px 0}
+.stars{font-size:46px;letter-spacing:6px;margin:6px 0}
+.result h2{font-size:32px}.result p{color:var(--mut)}
+
+/* Abzeichen + Toast + Konfetti */
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.badge .e{font-size:30px}.badge b{display:block;font-size:14px}.badge small{color:var(--mut);font-size:12px}
+.badge.locked{opacity:.35;filter:grayscale(1)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;box-shadow:0 10px 30px #0004;transition:transform .35s;z-index:50}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:60;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}.pop{animation:pop .4s}
+
+/* Spickzettel */
+.cheat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
+.cheat h3{font-size:18px;margin:14px 0 6px}.cheat h3:first-child{margin-top:0}
+.cheat table{width:100%;border-collapse:collapse;font-size:15px}.cheat td,.cheat th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+.cheat th{background:var(--soft)}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:40px 0 30px}
+@media(max-width:720px){.levels{grid-template-columns:1fr}.hud .lbl{display:none}.game{padding:18px}.prompt{font-size:19px}.brand small{display:none}}
+@media print{.appbar,.hero,.section:not(.printMe),.game,footer,.tools,.noPrint{display:none!important}body{background:#fff}.cheat{border:none;padding:0}}
+</style>
+</head>
+<body>
+
+<header class="appbar"><div class="wrap appbarIn">
+  <div class="brand" id="brand">Übungsseite<small></small></div>
+  <div class="hud">
+    <div class="hudItem" title="Dein Level">🎖️ <span class="lbl">Level</span> <b id="lvl">1</b><div class="lvlBar"><i id="lvlBar"></i></div></div>
+    <div class="hudItem" title="Erfahrungspunkte">⭐ <b id="xp">0</b><span class="lbl">XP</span></div>
+    <div class="hudItem" title="Richtige Antworten in Folge">🔥 <b id="streak">0</b></div>
+    <div class="hudItem" title="Abzeichen">🏅 <b id="badgeCount">0</b></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section class="hero" id="hero">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+  </section>
+
+  <section class="section">
+    <h2>1 · Wähle deinen Schwierigkeitsgrad</h2>
+    <p>Du kannst jederzeit wechseln. Höhere Stufen bringen mehr XP.</p>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <section class="section" id="missionSection">
+    <h2>2 · Wähle eine Mission</h2>
+    <p>Jede Mission hat <span id="roundLen">5</span> Aufgaben. Der Ring zeigt, wie viel du auf dieser Stufe schon geschafft hast.</p>
+    <div class="missions" id="missions"></div>
+    <div class="tools">
+      <button class="btn" id="cheatBtn">📄 Spickzettel ansehen</button>
+      <button class="btn ghost" id="resetBtn">↺ Fortschritt zurücksetzen</button>
+    </div>
+  </section>
+
+  <section class="game" id="game" hidden aria-live="polite"></section>
+
+  <section class="section">
+    <h2>Deine Abzeichen</h2>
+    <p>Sammle sie alle!</p>
+    <div class="badges" id="badges"></div>
+  </section>
+
+  <section class="section printMe" id="cheatSection" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+      <h2 id="cheatTitle">Spickzettel</h2>
+      <button class="btn noPrint" onclick="window.print()">🖨️ Drucken</button>
+    </div>
+    <div class="cheat" id="cheat"></div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   CONFIG – HIER alle Inhalte anpassen (Claude: nur diesen Block ersetzen)
+   Aufgabentypen:
+     {type:"gap",    q:"Text mit ___ Lücke", a:["Lösung","Alternative"], hint:"Tipp", explain:"Erklärung"}
+     {type:"choice", q:"Frage", options:["A","B","C"], a:0, hint:"…", explain:"…"}      (a = Index der richtigen Option)
+     {type:"truefalse", q:"Aussage", a:true, hint:"…", explain:"…"}
+     {type:"sort",   q:"Bringe in die richtige Reihenfolge", items:["1.","2.","3."], hint:"…", explain:"…"} (items in RICHTIGER Reihenfolge)
+   Jede Mission hat Aufgaben für die Stufen basis / standard / profi (je mind. so viele wie roundLength).
+   ===================================================================== */
+const CONFIG = {
+  storageKey: "bohren-saeulenbohrmaschine-metallbauer",
+  subject: "Metallbauer:in · Unterstufe · Fachpraxis",
+  title: "Bohren mit der Säulenbohrmaschine",
+  intro: "Trainiere Sicherheit, Werkzeuge, Drehzahl und Arbeitsablauf – mit Tipps, Erklärungen und Abzeichen. Dein Fortschritt wird auf diesem Gerät gespeichert.",
+  teacher: "Fachpraxis Metall",
+  roundLength: 5,
+  levels: {
+    basis:    {name:"Basis",    text:"Grundlagen sicher üben",          xp:10, icon:"🔩"},
+    standard: {name:"Standard", text:"Typische Werkstatt-Aufgaben",     xp:15, icon:"⚙️"},
+    profi:    {name:"Profi",    text:"Rechnen & Fehler finden",         xp:20, icon:"🏆"}
+  },
+  missions: [
+    { id:"sicherheit", icon:"🛡️", title:"Maschine & Sicherheit", sub:"Bauteile · Schutz · Regeln",
+      basis:[
+        {type:"truefalse", q:"Beim Bohren an der Säulenbohrmaschine trägt man Arbeitshandschuhe.", a:false, hint:"Was passiert, wenn der Handschuh vom Bohrer erfasst wird?", explain:"Falsch: Handschuhe können vom drehenden Bohrer erfasst werden und die Hand mitreißen. Beim Bohren keine Handschuhe!"},
+        {type:"choice", q:"Welche Schutzausrüstung ist beim Bohren Pflicht?", options:["Schutzbrille","Gehörschutz-Helm","Lederschürze"], a:0, hint:"Späne fliegen umher.", explain:"Die Schutzbrille schützt die Augen vor herumfliegenden Spänen."},
+        {type:"truefalse", q:"Lange Haare müssen zusammengebunden oder unter einer Mütze/einem Haarnetz getragen werden.", a:true, hint:"Die Spindel dreht sich schnell.", explain:"Richtig: Offene Haare können von der Spindel erfasst und aufgewickelt werden."},
+        {type:"choice", q:"Womit entfernt man Späne vom Bohrtisch?", options:["Mit der bloßen Hand","Mit Handfeger oder Spänehaken","Mit Druckluft ins Gesicht pusten"], a:1, hint:"Späne sind scharfkantig und heiß.", explain:"Späne nur mit Handfeger, Pinsel oder Spänehaken entfernen – und nur bei Stillstand."},
+        {type:"gap", q:"Vor dem Einschalten muss der Bohrfutter-___ abgezogen werden.", a:["schlüssel","schluessel"], hint:"Damit zieht man das Bohrfutter fest.", explain:"Ein steckender Bohrfutterschlüssel wird beim Einschalten weggeschleudert."},
+        {type:"truefalse", q:"Ringe, Uhren und Armbänder legt man vor dem Bohren ab.", a:true, hint:"Alles, was sich verfangen kann …", explain:"Richtig: Schmuck kann sich verfangen und zu schweren Verletzungen führen."}
+      ],
+      standard:[
+        {type:"choice", q:"Wie wird ein kleines Werkstück beim Bohren gesichert?", options:["Mit der Hand festhalten","Im Maschinenschraubstock spannen","Lose auf den Tisch legen"], a:1, hint:"Das Werkstück darf nicht mitdrehen.", explain:"Werkstücke immer spannen (z. B. Maschinenschraubstock) – nie mit der Hand halten."},
+        {type:"choice", q:"Welches Bauteil bewegt den Bohrer nach unten (Vorschub)?", options:["Die Säule","Die Pinole mit dem Vorschubhebel","Der Fuß"], a:1, hint:"Du drehst am Hebel – was fährt dann heraus?", explain:"Über den Vorschubhebel fährt die Pinole mit der Bohrspindel nach unten."},
+        {type:"truefalse", q:"Die Drehzahl über den Keilriemen darf man bei laufender Maschine umlegen.", a:false, hint:"Hände in der Nähe von Riemen und Scheiben …", explain:"Falsch: Riemen nur bei Stillstand und ausgeschalteter Maschine umlegen."},
+        {type:"gap", q:"Im Notfall drückt man sofort den ___-Schalter.", a:["not-aus","notaus","not aus","nothalt","not-halt"], hint:"Großer roter Pilzknopf.", explain:"Der NOT-AUS-Schalter stoppt die Maschine sofort."},
+        {type:"sort", q:"Sortiere die Bauteile von unten nach oben.", items:["Fuß","Bohrtisch","Bohrfutter","Bohrkopf mit Motor"], hint:"Womit steht die Maschine auf dem Boden?", explain:"Fuß → Bohrtisch → Bohrfutter (an der Spindel) → Bohrkopf mit Motor."},
+        {type:"truefalse", q:"Messen am Werkstück ist nur bei stillstehender Maschine erlaubt.", a:true, hint:"Hände in der Nähe des drehenden Bohrers?", explain:"Richtig: Messen, Spannen und Späne entfernen nur bei Stillstand."}
+      ],
+      profi:[
+        {type:"choice", q:"Ein dünnes Blech wird nur mit der Hand gehalten. Welche Gefahr droht beim Durchbohren?", options:["Das Blech wird zu heiß","Das Blech wird mitgerissen und dreht wie ein Propeller","Der Bohrer wird stumpf"], a:1, hint:"Der Bohrer „hakt“ beim Durchbrechen.", explain:"Beim Durchbrechen hakt der Bohrer, das Blech dreht mit – scharfe Kanten verletzen schwer. Immer spannen (z. B. Feilkloben)."},
+        {type:"choice", q:"Wozu legt man eine Unterlage (z. B. Parallelunterlagen) unter das Werkstück?", options:["Damit nicht in den Bohrtisch oder Schraubstock gebohrt wird","Damit der Bohrer schneller schneidet","Damit weniger Späne entstehen"], a:0, hint:"Was liegt direkt unter einer Durchgangsbohrung?", explain:"Die Unterlage schafft Freiraum – Bohrtisch und Schraubstock werden nicht angebohrt."},
+        {type:"truefalse", q:"Ein Bohrer mit Kegelschaft (Morsekegel) wird direkt in die Bohrspindel gesteckt.", a:true, hint:"Kein Bohrfutter nötig.", explain:"Richtig: Der Morsekegel sitzt direkt in der Spindel – gelöst wird er mit dem Austreiber (Austreibkeil)."},
+        {type:"gap", q:"Ein Bohrer mit Morsekegel wird mit einem ___ aus der Spindel gelöst.", a:["austreiber","austreibkeil","austreibdorn","keil"], hint:"Ein flacher Keil, der durch einen Schlitz in der Spindel geschoben wird.", explain:"Mit dem Austreiber (Austreibkeil) wird der Kegel gelöst – Hand unter den Bohrer halten bzw. Unterlage verwenden."},
+        {type:"choice", q:"Warum entfernt man Späne NICHT mit Druckluft?", options:["Druckluft ist zu teuer","Späne und Kühlschmierstoff fliegen in Augen und Haut","Die Maschine rostet"], a:1, hint:"Wohin fliegen die Späne?", explain:"Druckluft schleudert Späne und Kühlschmierstoff umher – Verletzungsgefahr für Augen und Haut."},
+        {type:"sort", q:"Sortiere: Was tust du VOR dem Einschalten (in sinnvoller Reihenfolge)?", items:["Schmuck ablegen, Haare sichern","Werkstück fest spannen","Bohrfutterschlüssel abziehen","Schutzbrille aufsetzen und einschalten"], hint:"Erst du, dann das Werkstück, dann die Maschine.", explain:"Persönlich vorbereiten → spannen → Schlüssel abziehen → Brille auf und einschalten."}
+      ]},
+    { id:"werkzeug", icon:"🔩", title:"Bohrer & Werkzeuge", sub:"Spiralbohrer · Typen · Senker",
+      basis:[
+        {type:"gap", q:"Der übliche Spitzenwinkel eines Spiralbohrers für Stahl beträgt ___ °.", a:["118","118°"], hint:"Etwas weniger als 120.", explain:"Standard-Spiralbohrer (Typ N) haben einen Spitzenwinkel von 118°."},
+        {type:"choice", q:"Wie viele Hauptschneiden hat ein Spiralbohrer?", options:["1","2","4"], a:1, hint:"Schau von vorn auf die Spitze.", explain:"Ein Spiralbohrer hat zwei Hauptschneiden."},
+        {type:"choice", q:"Wofür steht HSS auf einem Bohrer?", options:["Hochleistungs-Schnellarbeitsstahl","Hartmetall-Spezialstahl","Hochfester Sinterstahl"], a:0, hint:"Englisch: High Speed Steel.", explain:"HSS = Hochleistungs-Schnellarbeitsstahl (High Speed Steel)."},
+        {type:"truefalse", q:"Ein Bohrer mit Zylinderschaft wird im Bohrfutter gespannt.", a:true, hint:"Gerader, runder Schaft.", explain:"Richtig: Zylinderschaft → Bohrfutter. Kegelschaft → direkt in die Spindel."},
+        {type:"choice", q:"Womit entgratet man eine Bohrung?", options:["Mit einem Kegelsenker","Mit einem Gewindebohrer","Mit einer Reißnadel"], a:0, hint:"Das Werkzeug hat eine kegelige Spitze.", explain:"Mit dem Kegelsenker (oder Entgrater) wird der Grat an der Bohrung entfernt."},
+        {type:"gap", q:"Die Nuten am Spiralbohrer transportieren die ___ nach oben.", a:["späne","spaene","spähne"], hint:"Das, was beim Bohren abgetrennt wird.", explain:"Die Spannuten führen die Späne aus der Bohrung heraus."}
+      ],
+      standard:[
+        {type:"choice", q:"Welcher Bohrertyp ist für weiche Werkstoffe wie Aluminium gedacht?", options:["Typ N","Typ H","Typ W"], a:2, hint:"W wie …", explain:"Typ W (weich): großer Drallwinkel, gut für Aluminium und Kupfer."},
+        {type:"choice", q:"Welcher Bohrertyp ist der Standard für Baustahl?", options:["Typ N","Typ H","Typ W"], a:0, hint:"N wie normal.", explain:"Typ N (normal) ist der Standardbohrer für Stahl."},
+        {type:"truefalse", q:"Typ-H-Bohrer haben einen kleinen Drallwinkel und eignen sich für harte, spröde Werkstoffe wie Messing.", a:true, hint:"H wie hart.", explain:"Richtig: Typ H – kleiner Drall, für harte/spröde Werkstoffe (z. B. Messing, Hartkunststoff)."},
+        {type:"gap", q:"Die Schneide in der Mitte der Bohrerspitze heißt ___.", a:["querschneide","quer-schneide"], hint:"Sie verbindet die beiden Hauptschneiden quer.", explain:"Die Querschneide schneidet kaum, sie quetscht – deshalb bei großen Bohrungen vorbohren."},
+        {type:"choice", q:"Welcher Senker wird für Senkschrauben verwendet?", options:["Kegelsenker 90°","Flachsenker","Zentrierbohrer"], a:0, hint:"Der Senkkopf ist kegelig.", explain:"Für Senkschrauben (Senkkopf 90°) nimmt man einen Kegelsenker 90°."},
+        {type:"truefalse", q:"Für Zylinderkopfschrauben senkt man mit einem Flachsenker (Zapfensenker).", a:true, hint:"Der Schraubenkopf ist unten flach.", explain:"Richtig: Der Flachsenker erzeugt eine zylindrische Senkung mit ebenem Grund."}
+      ],
+      profi:[
+        {type:"choice", q:"Warum bohrt man ein großes Loch (z. B. Ø 20 mm) vor?", options:["Weil die Querschneide quetscht statt schneidet – Vorbohren senkt die Vorschubkraft","Damit der Bohrer schneller stumpf wird","Weil große Bohrer keine Späne bilden"], a:0, hint:"Denk an die Mitte der Bohrerspitze.", explain:"Die Querschneide erzeugt hohe Vorschubkräfte. Vorbohren (etwa so groß wie die Querschneide) entlastet sie."},
+        {type:"truefalse", q:"Sind die beiden Hauptschneiden ungleich lang, wird die Bohrung größer als der Bohrerdurchmesser.", a:true, hint:"Der Bohrer „eiert“.", explain:"Richtig: Ungleich lange Schneiden führen zu einer zu großen, unrunden Bohrung."},
+        {type:"choice", q:"Was macht die Führungsfase am Spiralbohrer?", options:["Sie führt den Bohrer in der Bohrung","Sie schneidet die Späne ab","Sie kühlt den Bohrer"], a:0, hint:"Schmale Fläche am Außendurchmesser.", explain:"Die Führungsfasen führen den Bohrer in der Bohrung; der Rücken dahinter ist freigeschliffen."},
+        {type:"gap", q:"Kernloch für Gewinde M10: Ø ___ mm", a:["8,5","8.5"], hint:"Nenndurchmesser minus Steigung (M10: 1,5 mm).", explain:"10 mm − 1,5 mm = 8,5 mm."},
+        {type:"gap", q:"Kernloch für Gewinde M8: Ø ___ mm", a:["6,8","6.8"], hint:"Steigung M8 = 1,25 mm.", explain:"8 mm − 1,25 mm ≈ 6,8 mm (Tabellenwert)."},
+        {type:"choice", q:"Durchgangsbohrung für eine Schraube M8 (Reihe „mittel“):", options:["Ø 6,8 mm","Ø 8,0 mm","Ø 9,0 mm"], a:2, hint:"Die Schraube muss durchpassen – mit etwas Spiel.", explain:"Durchgangsbohrung M8, mittel: 9 mm (fein 8,4 mm, grob 10 mm). 6,8 mm ist das Kernloch fürs Gewinde."}
+      ]},
+    { id:"drehzahl", icon:"⚙️", title:"Drehzahl & Schnittgeschwindigkeit", sub:"n = vc · 1000 / (π · d)",
+      basis:[
+        {type:"truefalse", q:"Je größer der Bohrerdurchmesser, desto kleiner muss die Drehzahl sein.", a:true, hint:"Außen am großen Bohrer ist der Weg pro Umdrehung länger.", explain:"Richtig: Bei gleicher Schnittgeschwindigkeit braucht ein großer Bohrer eine kleinere Drehzahl."},
+        {type:"choice", q:"In welcher Einheit gibt man die Drehzahl an?", options:["1/min (min⁻¹)","m/min","mm"], a:0, hint:"Umdrehungen pro …", explain:"Drehzahl n in Umdrehungen pro Minute: 1/min."},
+        {type:"choice", q:"In welcher Einheit gibt man die Schnittgeschwindigkeit vc an?", options:["1/min","m/min","kg"], a:1, hint:"Ein Weg pro Zeit.", explain:"Schnittgeschwindigkeit vc in Meter pro Minute (m/min)."},
+        {type:"gap", q:"Das Formelzeichen für die Drehzahl ist ___.", a:["n"], hint:"Ein einzelner kleiner Buchstabe.", explain:"Drehzahl = n."},
+        {type:"truefalse", q:"Wo finde ich Richtwerte für die Schnittgeschwindigkeit? – Im Tabellenbuch.", a:true, hint:"Das dicke Buch in der Werkstatt.", explain:"Richtig: Richtwerte für vc stehen im Tabellenbuch (nach Werkstoff und Bohrer)."},
+        {type:"choice", q:"Welcher Bohrer braucht die höchste Drehzahl?", options:["Ø 3 mm","Ø 10 mm","Ø 20 mm"], a:0, hint:"Kleiner Durchmesser …", explain:"Der kleinste Bohrer braucht die höchste Drehzahl."}
+      ],
+      standard:[
+        {type:"gap", q:"n = (vc · 1000) : (π · ___)", a:["d"], hint:"Formelzeichen für den Durchmesser.", explain:"n = vc · 1000 / (π · d), d in mm."},
+        {type:"choice", q:"Bohrer Ø 10 mm, vc = 25 m/min. Welche Drehzahl ist richtig?", options:["ca. 250 1/min","ca. 800 1/min","ca. 2500 1/min"], a:1, hint:"25 · 1000 : (3,14 · 10)", explain:"25 000 : 31,4 ≈ 796 → rund 800 1/min."},
+        {type:"truefalse", q:"Für Edelstahl wählt man eine kleinere Schnittgeschwindigkeit als für Aluminium.", a:true, hint:"Welcher Werkstoff ist zäher und härter?", explain:"Richtig: Edelstahl braucht kleine vc, Aluminium verträgt hohe vc."},
+        {type:"sort", q:"Sortiere nach der nötigen Drehzahl – von klein nach groß (gleicher Werkstoff).", items:["Ø 20 mm","Ø 12 mm","Ø 6 mm","Ø 3 mm"], hint:"Großer Bohrer = kleine Drehzahl.", explain:"Je kleiner der Durchmesser, desto höher die Drehzahl."},
+        {type:"choice", q:"Bohrer Ø 5 mm, vc = 25 m/min. Welche Drehzahl ist richtig?", options:["ca. 160 1/min","ca. 1600 1/min","ca. 16 000 1/min"], a:1, hint:"25 000 : (3,14 · 5)", explain:"25 000 : 15,7 ≈ 1592 → rund 1600 1/min."},
+        {type:"truefalse", q:"Ist die Drehzahl viel zu hoch, wird der Bohrer heiß, läuft blau an und wird schnell stumpf.", a:true, hint:"Reibung erzeugt Wärme.", explain:"Richtig: Zu hohe Drehzahl → Überhitzung, Anlauffarben, Verschleiß."}
+      ],
+      profi:[
+        {type:"gap", q:"Bohrer Ø 20 mm, n = 500 1/min. vc = ___ m/min (eine Nachkommastelle)", a:["31,4","31.4","31,42"], hint:"vc = π · d · n : 1000", explain:"3,14 · 20 · 500 : 1000 ≈ 31,4 m/min."},
+        {type:"gap", q:"Bohrer Ø 8 mm, vc = 25 m/min. n ≈ ___ 1/min (auf Zehner gerundet)", a:["990","1000","995"], hint:"25 000 : (3,14 · 8)", explain:"25 000 : 25,1 ≈ 995 → rund 1000 1/min."},
+        {type:"choice", q:"Berechnet: n = 796 1/min. Die Maschine hat die Stufen 450 – 710 – 1120 1/min. Welche wählst du?", options:["450","710","1120"], a:1, hint:"Lieber etwas langsamer als zu schnell.", explain:"Man wählt die nächst-niedrigere Stufe: 710 1/min. Zu schnell schadet dem Bohrer."},
+        {type:"choice", q:"Bohrer Ø 12 mm, vc = 25 m/min. Welche Drehzahl passt?", options:["ca. 260 1/min","ca. 660 1/min","ca. 2000 1/min"], a:1, hint:"25 000 : (3,14 · 12)", explain:"25 000 : 37,7 ≈ 663 → rund 660 1/min."},
+        {type:"truefalse", q:"Verdoppelt man den Bohrerdurchmesser bei gleicher vc, halbiert sich die Drehzahl.", a:true, hint:"d steht im Nenner.", explain:"Richtig: n ist umgekehrt proportional zu d."},
+        {type:"gap", q:"Bohrer Ø 6 mm, n = 1000 1/min. vc ≈ ___ m/min (eine Nachkommastelle)", a:["18,8","18.8","18,9","18.9","18,85"], hint:"π · 6 · 1000 : 1000", explain:"3,14 · 6 = 18,8 m/min."}
+      ]},
+    { id:"ablauf", icon:"🛠️", title:"Arbeitsablauf & Fehler", sub:"Anreißen · Körnen · Bohren · Senken",
+      basis:[
+        {type:"sort", q:"Bringe die Arbeitsschritte in die richtige Reihenfolge.", items:["Anreißen","Ankörnen","Werkstück spannen","Bohren","Entgraten"], hint:"Zuerst wird markiert, wo gebohrt wird.", explain:"Anreißen → Ankörnen → Spannen → Bohren → Entgraten."},
+        {type:"choice", q:"Wozu körnt man die Bohrungsmitte an?", options:["Damit der Bohrer nicht verläuft","Damit das Werkstück härter wird","Damit man weniger Kühlung braucht"], a:0, hint:"Die Bohrerspitze braucht Halt.", explain:"Die Körnermulde führt die Bohrerspitze – der Bohrer verläuft nicht."},
+        {type:"gap", q:"Zum Ankörnen benutzt man einen ___ und einen Hammer.", a:["körner","koerner","koerner","körnerspitze"], hint:"Spitzes Werkzeug aus gehärtetem Stahl.", explain:"Mit Körner und Hammer wird die Bohrungsmitte markiert."},
+        {type:"truefalse", q:"Beim Bohren von Stahl verwendet man Kühlschmierstoff.", a:true, hint:"Wärme und Reibung …", explain:"Richtig: Kühlschmierstoff kühlt, schmiert und hilft beim Spanabfluss."},
+        {type:"choice", q:"Was macht man kurz bevor der Bohrer durch das Werkstück bricht?", options:["Vorschub verringern","Vorschub stark erhöhen","Drehzahl verdoppeln"], a:0, hint:"Der Bohrer neigt dazu zu „haken“.", explain:"Kurz vor dem Durchbrechen gefühlvoll und langsam vorschieben."},
+        {type:"truefalse", q:"Nach dem Bohren wird die Bohrung entgratet.", a:true, hint:"An den Rändern bleibt eine scharfe Kante.", explain:"Richtig: Grate sind scharf und stören beim Montieren – deshalb entgraten."}
+      ],
+      standard:[
+        {type:"choice", q:"Der Bohrer „verläuft“ – die Bohrung sitzt nicht auf dem Riss. Häufigste Ursache?", options:["Nicht oder schlecht angekörnt","Zu viel Kühlschmierstoff","Werkstück zu kalt"], a:0, hint:"Was führt die Bohrerspitze am Anfang?", explain:"Ohne saubere Körnermulde rutscht die Spitze weg."},
+        {type:"truefalse", q:"Bei tiefen Bohrungen zieht man den Bohrer öfter kurz zurück, um die Späne zu entfernen.", a:true, hint:"Die Nuten verstopfen sonst.", explain:"Richtig: Regelmäßiges Lüften verhindert Spänestau und Bohrerbruch."},
+        {type:"choice", q:"Der Bohrer quietscht und der Span wird blau. Was ist wahrscheinlich?", options:["Drehzahl zu hoch / zu wenig Kühlung","Drehzahl zu niedrig","Bohrer zu groß"], a:0, hint:"Zu viel Wärme.", explain:"Zu hohe Drehzahl oder fehlende Kühlung → Überhitzung."},
+        {type:"gap", q:"Grauguss bohrt man ___ – ohne Kühlschmierstoff.", a:["trocken"], hint:"Gegenteil von nass.", explain:"Grauguss wird meist trocken gebohrt; der Graphit schmiert selbst."},
+        {type:"sort", q:"Sortiere: So bohrst du eine große Bohrung Ø 16 mm.", items:["Ankörnen","Zentrieren/Anbohren","Vorbohren Ø 6 mm","Aufbohren Ø 16 mm","Entgraten"], hint:"Erst klein, dann groß.", explain:"Ankörnen → Zentrieren → Vorbohren → Aufbohren → Entgraten."},
+        {type:"truefalse", q:"Ein stumpfer Bohrer braucht mehr Vorschubkraft und erzeugt mehr Wärme.", a:true, hint:"Er schneidet nicht mehr, er reibt.", explain:"Richtig: Stumpfe Bohrer reiben statt zu schneiden – stumpfe Bohrer nachschleifen oder austauschen."}
+      ],
+      profi:[
+        {type:"choice", q:"Die Bohrung ist größer als der Bohrer und unrund. Ursache?", options:["Hauptschneiden ungleich lang oder Spitze außermittig geschliffen","Zu viel Kühlschmierstoff","Werkstück zu dünn"], a:0, hint:"Der Bohrer schneidet einseitig.", explain:"Ungleich lange Schneiden → der Bohrer läuft unrund und bohrt zu groß."},
+        {type:"choice", q:"Lange, gefährliche Fließspäne wickeln sich um den Bohrer. Was hilft?", options:["Vorschub kurz unterbrechen, damit der Span bricht","Drehzahl erhöhen","Den Span mit der Hand abreißen"], a:0, hint:"Spanbruch …", explain:"Kurzes Unterbrechen (Lüften) bricht den Span. Niemals mit der Hand an den Span!"},
+        {type:"truefalse", q:"Messing bohrt man gern mit einem Bohrer mit kleinem Drallwinkel (Typ H), weil sich ein normaler Bohrer leicht hineinzieht.", a:true, hint:"Messing „zieht“ den Bohrer.", explain:"Richtig: Typ H (kleiner Drall) bzw. leicht angeschliffene Schneiden verhindern das Hineinziehen."},
+        {type:"sort", q:"Gewinde M8 herstellen – Reihenfolge?", items:["Anreißen und Ankörnen","Kernloch Ø 6,8 mm bohren","Bohrung ansenken","Gewinde schneiden"], hint:"Das Gewinde kommt zuletzt.", explain:"Anreißen/Körnen → Kernloch 6,8 mm → ansenken → Gewinde schneiden."},
+        {type:"choice", q:"Beim Bohren in ein schräges Rohr rutscht der Bohrer ab. Was tust du?", options:["Fläche ansenken/anfräsen oder mit kleinem Bohrer gut zentriert anbohren","Mit mehr Druck bohren","Drehzahl maximal erhöhen"], a:0, hint:"Die Spitze braucht eine Fläche, die quer zur Bohrrichtung liegt.", explain:"Auf schrägen/runden Flächen zuerst eine Ansatzfläche schaffen oder vorsichtig mit Zentrierbohrer anbohren."},
+        {type:"gap", q:"Die Fehlerkette „zu großer Druck, Spänestau, keine Kühlung“ führt oft zum Bohrer-___.", a:["bruch","bruchs"], hint:"Der Bohrer bricht ab.", explain:"Bohrerbruch – vor allem bei kleinen Durchmessern. Gefühlvoll vorschieben und lüften!"}
+      ]}
+  ],
+  cheatsheet: [
+    {title:"Sicherheit – vor jedem Bohren", rows:[["Kleidung","eng anliegend, Ärmel zu, Schmuck ab, Haare sichern"],["Schutz","Schutzbrille – KEINE Handschuhe"],["Werkstück","immer spannen (Maschinenschraubstock, Feilkloben bei Blech)"],["Maschine","Bohrfutterschlüssel abziehen · Riemen nur bei Stillstand umlegen"],["Späne","Handfeger oder Spänehaken – nie Hand, nie Druckluft"],["Notfall","NOT-AUS drücken"]]},
+    {title:"Bauteile der Säulenbohrmaschine", rows:[["unten → oben","Fuß · Säule · Bohrtisch · Bohrfutter/Spindel · Pinole · Bohrkopf mit Motor"],["Vorschub","Vorschubhebel bewegt die Pinole mit der Spindel"],["Zylinderschaft","im Bohrfutter spannen"],["Kegelschaft (MK)","direkt in die Spindel, lösen mit Austreiber"]]},
+    {title:"Spiralbohrer", rows:[["Spitzenwinkel","118° (Standard)"],["Typ N","normal – Baustahl"],["Typ H","harte, spröde Werkstoffe (Messing, Hartkunststoff)"],["Typ W","weiche Werkstoffe (Aluminium, Kupfer)"],["Querschneide","quetscht statt zu schneiden → ab ca. Ø 10 mm vorbohren"]]},
+    {title:"Formeln", rows:[["Drehzahl","n = vc · 1000 / (π · d)   [1/min]"],["Schnittgeschwindigkeit","vc = π · d · n / 1000   [m/min]"],["Merke","großer Ø → kleine Drehzahl · harter Werkstoff → kleine vc"],["Maschinenstufe","nächst-niedrigere Stufe wählen"],["vc-Richtwerte","nach Werkstoff und Bohrer aus dem Tabellenbuch"]]},
+    {title:"Beispiele (vc = 25 m/min)", rows:[["Ø 5 mm","≈ 1600 1/min"],["Ø 8 mm","≈ 1000 1/min"],["Ø 10 mm","≈ 800 1/min"],["Ø 12 mm","≈ 660 1/min"],["Ø 20 mm","≈ 400 1/min"]]},
+    {title:"Arbeitsablauf", rows:[["1–3","Anreißen → Ankörnen → Spannen (mit Unterlage)"],["4–5","Bohrer einspannen → Drehzahl einstellen"],["6","Bohren mit Kühlschmierstoff, tiefe Bohrungen öfter lüften"],["7","kurz vor dem Durchbrechen Vorschub verringern"],["8","Entgraten / Senken"]]},
+    {title:"Gewinde & Schrauben", rows:[["Kernloch","Nenndurchmesser − Steigung: M6 → 5,0 · M8 → 6,8 · M10 → 8,5 · M12 → 10,2"],["Durchgangsbohrung (mittel)","M6 → 6,6 · M8 → 9 · M10 → 11"],["Senkschraube","Kegelsenker 90°"],["Zylinderkopfschraube","Flachsenker"]]},
+    {title:"Fehler & Ursachen", rows:[["Bohrer verläuft","schlecht angekörnt, stumpfer Bohrer"],["Bohrung zu groß / unrund","Schneiden ungleich lang"],["Bohrer quietscht, blau","Drehzahl zu hoch, zu wenig Kühlung"],["Bohrer bricht","zu viel Druck, Spänestau"],["Bohrer hakt beim Durchbrechen","Vorschub zu groß"]]}
+  ],
+  wrongMsgs: ["Knapp daneben – schau dir den Tipp an!","Fast! Noch ein Versuch.","Kein Problem – aus Fehlern lernt man in der Werkstatt.","Nicht ganz. Du schaffst das!","Noch nicht – lies die Aufgabe nochmal genau.","Schau mal in den Spickzettel – dann klappt’s."],
+  rightMsgs: ["Richtig! 🎉","Sauber gebohrt! 🔩","Genau so! ✅","Passt wie angegossen! ⭐","Volltreffer! 🎯"],
+  levelNames: ["Azubi-Neuling","Lehrling","Bohr-Profi in Ausbildung","Geselle/Gesellin","Vorarbeiter:in","Meister:in","Legende"]
+};
+/* ===================== Ende CONFIG – ab hier Technik ===================== */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/(\d)\s+(?=\d{3}\b)/g,'$1').replace(/,/g,'.');
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const BADGES=[
+  {id:"first",e:"🌱",n:"Erster Treffer",d:"Erste richtige Antwort"},
+  {id:"streak5",e:"🔥",n:"Heiße Serie",d:"5 richtig in Folge"},
+  {id:"streak10",e:"🚀",n:"Unaufhaltsam",d:"10 richtig in Folge"},
+  {id:"perfect",e:"💎",n:"Fehlerfrei",d:"Eine Mission ohne Fehler"},
+  {id:"allBasis",e:"🧩",n:"Fundament",d:"Alle Missionen auf Basis"},
+  {id:"profi",e:"🏆",n:"Profi",d:"Eine Profi-Mission geschafft"},
+  {id:"xp500",e:"⭐",n:"500 XP",d:"500 Erfahrungspunkte"},
+  {id:"master",e:"👑",n:"Meisterstück",d:"Alle Missionen auf allen Stufen"}
+];
+const fresh={xp:0,level:"basis",done:{},badges:{},bestStreak:0};
+let state;try{state={...fresh,...JSON.parse(localStorage.getItem(CONFIG.storageKey)||"{}")}}catch(e){state={...fresh}}
+let streak=0, run=null;
+function save(){try{localStorage.setItem(CONFIG.storageKey,JSON.stringify(state))}catch(e){}updateHud()}
+
+function lvlInfo(xp){const per=100;const l=Math.floor(xp/per)+1;return{l,pct:(xp%per)/per*100,name:CONFIG.levelNames[Math.min(l-1,CONFIG.levelNames.length-1)]}}
+function updateHud(){
+  const i=lvlInfo(state.xp);$("#lvl").textContent=i.l;$("#lvlBar").style.width=i.pct+"%";
+  $("#lvl").parentElement.title="Level "+i.l+" · "+i.name;
+  $("#xp").textContent=state.xp;$("#streak").textContent=streak;
+  $("#badgeCount").textContent=Object.keys(state.badges).length;renderBadges();
+}
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),2600)}
+function confetti(n=60){const c=["#1f5f99","#14855a","#f5b301","#e8457a","#2f8bff"];for(let i=0;i<n;i++){const d=document.createElement("i");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=pick(c);d.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}}
+function award(id){if(state.badges[id])return;state.badges[id]=Date.now();const b=BADGES.find(x=>x.id===id);toast("Neues Abzeichen: "+b.e+" "+b.n);confetti(40);save()}
+
+function renderStart(){
+  document.title=CONFIG.title+" · Übungsseite";
+  $("#brand").innerHTML=esc(CONFIG.title)+"<small>"+esc(CONFIG.subject)+"</small>";
+  $("#eyebrow").textContent=CONFIG.subject;$("#title").textContent=CONFIG.title;$("#intro").textContent=CONFIG.intro;
+  $("#roundLen").textContent=CONFIG.roundLength;
+  $("#footer").textContent=CONFIG.teacher+" · "+CONFIG.subject;
+  $("#levels").innerHTML=Object.entries(CONFIG.levels).map(([k,v])=>`<button class="level ${state.level===k?'active':''}" data-l="${k}"><b>${v.icon} ${esc(v.name)}</b><span>${esc(v.text)} · +${v.xp} XP</span></button>`).join("");
+  document.querySelectorAll(".level").forEach(b=>b.onclick=()=>{state.level=b.dataset.l;save();renderStart()});
+  $("#missions").innerHTML=CONFIG.missions.map(m=>{const p=state.done[m.id+"-"+state.level]||0;return `<button class="mission" data-m="${m.id}"><span class="mIcon">${m.icon}</span><span><b>${esc(m.title)}</b><small>${esc(m.sub||"")}</small></span><span class="ring" style="--p:${p}" data-t="${p}%"></span></button>`}).join("");
+  document.querySelectorAll(".mission").forEach(b=>b.onclick=()=>startMission(b.dataset.m));
+  $("#cheatTitle").textContent="Spickzettel · "+CONFIG.title;
+  $("#cheat").innerHTML=CONFIG.cheatsheet.map(s=>`<h3>${esc(s.title)}</h3><table>${s.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`).join("");
+  updateHud();
+}
+function renderBadges(){$("#badges").innerHTML=BADGES.map(b=>`<div class="badge ${state.badges[b.id]?'':'locked'}"><div class="e">${b.e}</div><b>${b.n}</b><small>${b.d}</small></div>`).join("")}
+
+function startMission(id){
+  const m=CONFIG.missions.find(x=>x.id===id);const pool=m[state.level]||[];
+  run={m,qs:shuffle(pool).slice(0,CONFIG.roundLength),i:0,results:[],tries:0,hint:false};
+  $("#game").hidden=false;showQ();$("#game").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function header(){const lv=CONFIG.levels[state.level];return `<div class="gameHead"><div><div class="meta">${run.m.icon} ${esc(lv.name)} · Aufgabe ${run.i+1} von ${run.qs.length}</div><h2>${esc(run.m.title)}</h2></div><button class="btn ghost" id="quit">✕ Beenden</button></div><div class="dots">${run.qs.map((_,k)=>`<i class="${k<run.i?(run.results[k]?'ok':'bad'):k===run.i?'now':''}"></i>`).join("")}</div>`}
+const TYPE={gap:"Lücke füllen",choice:"Auswählen",truefalse:"Richtig oder falsch?",sort:"Sortieren"};
+function showQ(){
+  const q=run.qs[run.i];run.tries=0;run.hint=false;run.sel=null;
+  let body="";
+  if(q.type==="gap"){const parts=esc(q.q).split("___");body=`<div class="prompt">${parts[0]}<input class="blank" id="ans" autocomplete="off" aria-label="Antwort">${parts[1]||""}</div>`}
+  else if(q.type==="choice"){run.order=shuffle(q.options.map((o,k)=>k));body=`<div class="prompt">${esc(q.q)}</div><div class="choices">${run.order.map(k=>`<button class="choice" data-k="${k}">${esc(q.options[k])}</button>`).join("")}</div>`}
+  else if(q.type==="truefalse"){body=`<div class="prompt">${esc(q.q)}</div><div class="choices"><button class="choice" data-k="1">✔ Richtig</button><button class="choice" data-k="0">✘ Falsch</button></div>`}
+  else if(q.type==="sort"){run.cur=shuffle(q.items);if(run.cur.join()===q.items.join())run.cur.reverse();body=`<div class="prompt">${esc(q.q)}</div><div class="sortList" id="sortList"></div>`}
+  $("#game").innerHTML=header()+`<div class="promptCard"><span class="typeTag">${TYPE[q.type]}</span>${body}</div><div class="feedback" id="fb"></div><div class="actions"><button class="btn" id="hintBtn">💡 Tipp</button><button class="btn primary" id="check">Prüfen</button></div>`;
+  $("#quit").onclick=()=>{$("#game").hidden=true;renderStart()};
+  $("#hintBtn").onclick=()=>{run.hint=true;fb("info","💡 "+esc(q.hint||"Lies die Aufgabe noch einmal genau."))};
+  $("#check").onclick=check;
+  if(q.type==="gap"){const a=$("#ans");a.focus();a.onkeydown=e=>{if(e.key==="Enter")check()}}
+  if(q.type==="choice"||q.type==="truefalse")document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{document.querySelectorAll(".choice").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");run.sel=+b.dataset.k});
+  if(q.type==="sort")drawSort();
+}
+function drawSort(){$("#sortList").innerHTML=run.cur.map((t,k)=>`<div class="sortItem"><b>${k+1}.</b><span>${esc(t)}</span><button data-k="${k}" data-d="-1" aria-label="nach oben">▲</button><button data-k="${k}" data-d="1" aria-label="nach unten">▼</button></div>`).join("");
+  document.querySelectorAll(".sortItem button").forEach(b=>b.onclick=()=>{const k=+b.dataset.k,j=k+ +b.dataset.d;if(j<0||j>=run.cur.length)return;[run.cur[k],run.cur[j]]=[run.cur[j],run.cur[k]];drawSort()})}
+function fb(cls,html){const el=$("#fb");el.className="feedback "+cls;el.innerHTML=html}
+function isRight(q){
+  if(q.type==="gap"){const v=norm($("#ans").value);if(!v)return null;return q.a.some(x=>norm(x)===v)}
+  if(q.type==="choice"){if(run.sel===null)return null;return run.sel===q.a}
+  if(q.type==="truefalse"){if(run.sel===null)return null;return (run.sel===1)===q.a}
+  if(q.type==="sort")return run.cur.join("|")===q.items.join("|");
+}
+function solution(q){return q.type==="gap"?q.a[0]:q.type==="choice"?q.options[q.a]:q.type==="truefalse"?(q.a?"Richtig":"Falsch"):q.items.join(" → ")}
+function check(){
+  const q=run.qs[run.i];const r=isRight(q);
+  if(r===null){fb("info","Bitte zuerst eine Antwort eingeben oder auswählen.");return}
+  run.tries++;
+  if(r){
+    streak++;state.bestStreak=Math.max(state.bestStreak,streak);
+    let gain=CONFIG.levels[state.level].xp;if(run.tries>1||run.hint)gain=Math.round(gain/2);if(streak>=3)gain+=5;
+    state.xp+=gain;run.results[run.i]=run.tries===1;
+    fb("ok",pick(CONFIG.rightMsgs)+` <span style="float:right">+${gain} XP${streak>=3?" · 🔥 Serie!":""}</span><small>${esc(q.explain||"")}</small>`);
+    award("first");if(streak>=5)award("streak5");if(streak>=10)award("streak10");if(state.xp>=500)award("xp500");
+    $("#xp").parentElement.classList.remove("pop");void $("#xp").offsetWidth;$("#xp").parentElement.classList.add("pop");
+    save();next();
+  }else{
+    streak=0;updateHud();
+    if(run.tries<2){fb("bad",esc(pick(CONFIG.wrongMsgs))+`<small>💡 ${esc(q.hint||"")}</small>`);
+      if(q.type==="choice"||q.type==="truefalse"){document.querySelectorAll(".choice.sel").forEach(b=>{b.classList.add("wrong");b.classList.remove("sel")});run.sel=null}}
+    else{run.results[run.i]=false;fb("bad",`Die Lösung ist: <b>${esc(solution(q))}</b><small>${esc(q.explain||"")}</small>`);
+      if(q.type==="choice"||q.type==="truefalse")document.querySelectorAll(".choice").forEach(b=>{const k=+b.dataset.k;if(q.type==="choice"?k===q.a:(k===1)===q.a)b.classList.add("right")});
+      next()}
+  }
+}
+function next(){const b=$("#check");b.textContent=run.i+1<run.qs.length?"Weiter →":"Auswertung";$("#hintBtn").hidden=true;
+  b.onclick=()=>{run.i++;run.i<run.qs.length?showQ():finish()};b.focus()}
+function finish(){
+  const ok=run.results.filter(Boolean).length,n=run.qs.length,pct=Math.round(ok/n*100);
+  const key=run.m.id+"-"+state.level;state.done[key]=Math.max(state.done[key]||0,pct);
+  if(pct===100)award("perfect");if(state.level==="profi"&&pct>=60)award("profi");
+  if(CONFIG.missions.every(m=>(state.done[m.id+"-basis"]||0)>=60))award("allBasis");
+  if(CONFIG.missions.every(m=>Object.keys(CONFIG.levels).every(l=>(state.done[m.id+"-"+l]||0)>=60)))award("master");
+  save();const stars=pct>=90?3:pct>=60?2:pct>=30?1:0;if(stars>=2)confetti();
+  const msg=stars===3?"Hervorragend!":stars===2?"Gut gemacht!":stars===1?"Ein Anfang – nochmal üben lohnt sich!":"Nicht aufgeben – schau in den Spickzettel und versuch es erneut.";
+  $("#game").innerHTML=`<div class="result"><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><h2>${msg}</h2><p>${ok} von ${n} beim ersten Versuch richtig · Level ${lvlInfo(state.xp).l} (${esc(lvlInfo(state.xp).name)})</p><div class="actions"><button class="btn primary" id="again">↻ Nochmal</button><button class="btn" id="back">Andere Mission</button></div></div>`;
+  $("#again").onclick=()=>startMission(run.m.id);$("#back").onclick=()=>{$("#game").hidden=true;renderStart();$("#missionSection").scrollIntoView({behavior:"smooth"})};
+}
+$("#cheatBtn").onclick=()=>{const s=$("#cheatSection");s.hidden=!s.hidden;if(!s.hidden)s.scrollIntoView({behavior:"smooth"})};
+$("#resetBtn").onclick=()=>{if(confirm("Wirklich den ganzen Fortschritt löschen?")){state={...fresh};streak=0;save();renderStart()}};
+renderStart();
+</script>
+</body>
+</html>
